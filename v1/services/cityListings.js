@@ -11,6 +11,7 @@ const roles = require("../constants/roles");
 // const cityListingRepo = require("../repository/cityListing");
 // const listingRepo = require("../repository/listings");
 const imageUpload = require("../utils/imageUpload");
+const compressImage = require("../../utils/compressImage");
 const getPdfImage = require("../utils/getPdfImage");
 const pdfUpload = require("../utils/pdfUpload");
 const objectDelete = require("../utils/imageDelete");
@@ -897,10 +898,21 @@ const uploadImageForCityListing = async function (
     try {
         for (const individualImage of imageArr) {
             imageOrder++;
+            let compressed;
+            try {
+                compressed = await compressImage(
+                    individualImage.data,
+                    individualImage.mimetype,
+                    { maxWidth: 1920, maxHeight: 1920, quality: 75 }
+                );
+            } catch {
+                throw new AppError("Invalid or unsupported image file", 400);
+            }
             const filePath = `user_${userId}/city_${cityId}_listing_${listingId}_${imageOrder}_${Date.now()}`;
             const { uploadStatus, objectKey } = await imageUpload(
-                individualImage,
+                { data: compressed.data },
                 filePath,
+                compressed.mimetype
             );
             if (uploadStatus === "Success") {
                 // await cityListingRepo.createListingImage(

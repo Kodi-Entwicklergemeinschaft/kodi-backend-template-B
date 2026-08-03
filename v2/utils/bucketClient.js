@@ -1,4 +1,4 @@
-const database = require("../../services/database");
+const database = require("../utils/database");
 
 async function fetchUserImages(userId, cityId, listingId) {
     const {rows: images} = await fetchImageList(userId, cityId, listingId);

@@ -63,7 +63,7 @@ router.post("/verifyEmail", verifyEmail);
 
 router.post("/:id/logout", authentication, logout);
 
-router.get("/", optionalAuthentication, getUsers);
+router.get("/", authentication, getUsers);
 
 router.post("/:id/loginDevices", authentication, listLoginDevices);
 

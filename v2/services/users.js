@@ -7,6 +7,7 @@ const sendMail = require("../utils/sendMail");
 const getDateInFormate = require("../utils/getDateInFormate");
 const supportedSocialMedia = require("../constants/supportedSocialMedia");
 const imageUpload = require("../utils/imageUpload");
+const compressImage = require("../../utils/compressImage");
 const objectDelete = require("../utils/imageDelete");
 const tokenUtil = require("../utils/token");
 const { getUserImages } = require("../repository/image");
@@ -1184,9 +1185,23 @@ const deleteLoginDevices = async function (paramId, queryId) {
 
 const uploadUserProfileImage = async function (id, image) {
     try {
+        let compressed;
+        try {
+            compressed = await compressImage(image.data, image.mimetype, {
+                maxWidth: 500,
+                maxHeight: 500,
+                quality: 75,
+            });
+        } catch {
+            throw new AppError("Invalid or unsupported image file", 400);
+        }
         const imagePath = `user_${id}/profilePic_${Date.now()}`;
 
-        const { uploadStatus } = await imageUpload(image, imagePath);
+        const { uploadStatus } = await imageUpload(
+            { data: compressed.data },
+            imagePath,
+            compressed.mimetype
+        );
         if (uploadStatus === "Success") {
             const updationData = {};
             updationData.image = imagePath;
@@ -1465,7 +1480,7 @@ const deleteUser = async function (userId) {
         const userImageList = await getUserImages(userId);
 
         await imageDeleteAsync.deleteMultiple(
-            userImageList.map((image) => ({ Key: image.Key._text })),
+            userImageList.map((image) => image.Key),
         );
         for (const cityUser of cityUsers) {
             // await database.callStoredProcedure(

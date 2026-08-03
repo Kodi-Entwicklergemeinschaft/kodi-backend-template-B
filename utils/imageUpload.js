@@ -1,7 +1,7 @@
 const ObsClient = require("./eSDK_Storage_OBS_V2.1.4_Node.js/lib/obs");
 const http = require("http");
 
-const imageUpload = async (image, filePath) => {
+const imageUpload = async (image, filePath, contentType = "image/jpeg") => {
     const server = process.env.BUCKET_HOST;
 
     /*
@@ -17,7 +17,7 @@ const imageUpload = async (image, filePath) => {
     const objectKey = filePath;
     const formParams = {
         acl: obs.enums.AclPublicRead,
-        "content-type": "image/jpeg",
+        "content-type": contentType,
         "x-amz-meta-meta1": "value1",
         "x-amz-meta-meta2": "value2",
     };
@@ -77,7 +77,7 @@ const imageUpload = async (image, filePath) => {
     buffer.push('Content-Disposition: form-data; name="file"; filename="');
     buffer.push("myfile");
     buffer.push('"\r\n');
-    buffer.push("Content-Type: image/jpeg");
+    buffer.push("Content-Type: " + contentType);
     buffer.push("\r\n\r\n");
 
     buffer = buffer.join("");

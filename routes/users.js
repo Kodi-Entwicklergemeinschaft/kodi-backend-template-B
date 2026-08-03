@@ -11,6 +11,7 @@ const optionalAuthentication = require("../middlewares/optionalAuthentication");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const imageUpload = require("../utils/imageUpload");
+const compressImage = require("../utils/compressImage");
 const objectDelete = require("../utils/imageDelete");
 const roles = require("../constants/roles");
 const errorCodes = require('../constants/errorCodes');
@@ -658,7 +659,7 @@ router.delete("/:id", authentication, async function (req, res, next) {
         const userImageList = resData?.InterfaceResult?.Contents.filter(
             (obj) => obj.Key.includes("user_" + userId)
         ); 
-        const filteredImages = userImageList.map((image) => ({ Key: image.Key }));
+        const filteredImages = userImageList.map((image) => image.Key);
 
         if (filteredImages.length > 0) {
             await imageDeleteAsync.deleteMultiple(filteredImages);
@@ -754,10 +755,21 @@ router.post(
                 );
             }
 
+            let compressed;
+            try {
+                compressed = await compressImage(image.data, image.mimetype, {
+                    maxWidth: 500,
+                    maxHeight: 500,
+                    quality: 75,
+                });
+            } catch {
+                return next(new AppError("Invalid or unsupported image file", 400));
+            }
             const imagePath = `user_${id}/profilePic_${Date.now()}`
             const { uploadStatus } = await imageUpload(
-                image,
-                imagePath
+                { data: compressed.data },
+                imagePath,
+                compressed.mimetype
             );
             if (uploadStatus === "Success") {
                 const updationData = {};
@@ -1180,7 +1192,7 @@ router.post("/:id/logout", authentication, async function (req, res, next) {
         });
 });
 
-router.get("/", optionalAuthentication, async function (req, res, next) {
+router.get("/", authentication, async function (req, res, next) {
     const params = req.query;
     const columsToQuery = [
         "id",

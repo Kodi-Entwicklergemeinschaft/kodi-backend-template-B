@@ -12,6 +12,7 @@ const AppError = require("../utils/appError");
 const authentication = require("../middlewares/authentication");
 const deepl = require("deepl-node");
 const imageUpload = require("../utils/imageUpload");
+const compressImage = require("../utils/compressImage");
 const pdfUpload = require("../utils/pdfUpload");
 const objectDelete = require("../utils/imageDelete");
 const getDateInFormate = require("../utils/getDateInFormate");
@@ -965,10 +966,21 @@ router.post(
         try {
             for (const individualImage of imageArr) {
                 imageOrder++;
+                let compressed;
+                try {
+                    compressed = await compressImage(
+                        individualImage.data,
+                        individualImage.mimetype,
+                        { maxWidth: 1920, maxHeight: 1920, quality: 75 }
+                    );
+                } catch {
+                    return next(new AppError("Invalid or unsupported image file", 400));
+                }
                 const filePath = `user_${req.userId}/city_${cityId}_listing_${listingId}_${imageOrder}_${Date.now()}`;
                 const { uploadStatus, objectKey } = await imageUpload(
-                    individualImage,
-                    filePath
+                    { data: compressed.data },
+                    filePath,
+                    compressed.mimetype
                 );
                 if (uploadStatus === "Success") {
                     await database.create(

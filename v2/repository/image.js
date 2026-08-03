@@ -1,5 +1,5 @@
 const imageDeleteMultiple = require("../utils/imageDeleteMultiple");
-const database = require("../../services/database");
+const database = require("../utils/database");
 
 // const getUserImages = async (userId) => {
 //     let imageList = await axios.get(
@@ -30,7 +30,7 @@ const getUserImages = async (userId) => {
 
 const deleteImage = async (userImageList, onSuccess, onFail) => {
     await imageDeleteMultiple(
-        userImageList.map((image) => ({ Key: image.Key._text })),
+        userImageList,
         onSuccess,
         onFail,
     );

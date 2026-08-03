@@ -19,6 +19,7 @@ const listingFunctions = require("../services/listingFunctions");
 const status = require("../constants/status");
 const source = require("../constants/source");
 const imageUpload = require("../utils/imageUpload");
+const compressImage = require("../../utils/compressImage");
 const getPdfImage = require("../utils/getPdfImage");
 const pdfUpload = require("../utils/pdfUpload");
 const imageDeleteAsync = require("../utils/imageDeleteAsync");
@@ -1210,9 +1211,18 @@ const handleUnifiedChat = async ({
         const fileExtension = isPdf ? "_PDF.pdf" : file.mimetype.split("/")[1];
 
         const filePath = `user_${userId}/listing_${listingId}_${Date.now()}.${fileExtension}`;
-        const { uploadStatus, objectKey } = isPdf
-            ? await pdfUpload(file, filePath)
-            : await imageUpload(file, filePath);
+        let uploadStatus, objectKey;
+        if (isPdf) {
+            ({ uploadStatus, objectKey } = await pdfUpload(file, filePath));
+        } else {
+            let compressed;
+            try {
+                compressed = await compressImage(file.data, file.mimetype, { maxWidth: 1920, maxHeight: 1920, quality: 75 });
+            } catch {
+                throw new AppError("Invalid or unsupported image file", 400);
+            }
+            ({ uploadStatus, objectKey } = await imageUpload({ data: compressed.data }, filePath, compressed.mimetype));
+        }
 
         if (uploadStatus !== "Success") {
             throw new AppError("File upload failed");
@@ -1477,7 +1487,13 @@ const chatUploadImage = async function (listingId, userId, roleId, image) {
     }
     const filePath = `user_${userId}/listing_${listingId}_${Date.now()}`;
 
-    const { objectKey, uploadStatus } = await imageUpload(image, filePath);
+    let compressed;
+    try {
+        compressed = await compressImage(image.data, image.mimetype, { maxWidth: 1920, maxHeight: 1920, quality: 75 });
+    } catch {
+        throw new AppError("Invalid or unsupported image file", 400);
+    }
+    const { objectKey, uploadStatus } = await imageUpload({ data: compressed.data }, filePath, compressed.mimetype);
     if (uploadStatus === "Success") {
         const data = {
             listingId,
@@ -1721,10 +1737,21 @@ const uploadImage = async function (
     try {
         for (const individualImage of imageArr) {
             imageOrder++;
+            let compressed;
+            try {
+                compressed = await compressImage(
+                    individualImage.data,
+                    individualImage.mimetype,
+                    { maxWidth: 1920, maxHeight: 1920, quality: 75 }
+                );
+            } catch {
+                throw new AppError("Invalid or unsupported image file", 400);
+            }
             const filePath = `user_${userId}/listing_${listingId}_${imageOrder}_${Date.now()}`;
             const { uploadStatus, objectKey } = await imageUpload(
-                individualImage,
-                filePath
+                { data: compressed.data },
+                filePath,
+                compressed.mimetype
             );
             if (uploadStatus === "Success") {
                 // await cityListingRepo.createListingImage(

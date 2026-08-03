@@ -24,5 +24,13 @@
         "indent":["off", 4],
         "no-tabs": 0,
         "import/no-unresolved": [2, { "caseSensitive": true }]
-    }
+    },
+    "overrides": [
+        {
+            "files": ["tests/**/*.js"],
+            "env": {
+                "jest": true
+            }
+        }
+    ]
 }
